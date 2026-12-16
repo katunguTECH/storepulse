@@ -6,3 +6,6 @@ node_modules/
 *.db
 data/*.csv
 !data/sample_orders.csv
+
+# Local Netlify folder
+.netlify
