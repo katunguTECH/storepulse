@@ -1,8 +1,0 @@
-LllJti1L0ZD2k/r0xIBn3fM3lQotpvrO
-
-
-cd C:\Users\katun\Desktop\storepulse\frontend
-npx netlify login
-npx netlify link
-npx netlify env:set ADMIN_PASSWORD "LllJti1L0ZD2k/r0xIBn3fM3lQotpvrO"
-npx netlify env:list
