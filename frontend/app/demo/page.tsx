@@ -45,6 +45,7 @@ export default function Demo() {
   const [cogs, setCogs] = useState("0");
   const [shipping, setShipping] = useState("0");
   const [feePct, setFeePct] = useState("0");
+  const [currency, setCurrency] = useState("KES");
 
   // Competitor state
   const [competitorUrl, setCompetitorUrl] = useState("");
@@ -77,6 +78,7 @@ export default function Demo() {
       fd.append("cogs", cogs);
       fd.append("shipping", shipping);
       fd.append("feePct", feePct);
+      fd.append("currency", currency);
       
       const r = await fetch("/api/analyze", { method: "POST", body: fd });
       if (!r.ok) await fail(r);
@@ -126,14 +128,6 @@ export default function Demo() {
     <main className="mx-auto max-w-5xl space-y-8 p-6 md:p-10">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <Link href="/">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img 
-              src="/logo.jpg" 
-              alt="Storepulse" 
-              className="h-20 w-auto object-contain mix-blend-multiply" 
-            />
-          </Link>
           <p className="text-gray-500 mt-1">Your store, explained in plain numbers.</p>
         </div>
         
@@ -147,6 +141,17 @@ export default function Demo() {
              <input type="number" placeholder="Fee %" value={feePct} onChange={(e) => setFeePct(e.target.value)} className="w-16 px-2 py-1 text-sm outline-none text-center" title="Platform Fee % (e.g. 6.5)" />
           </div>
 
+          <select
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value)}
+            className="rounded-lg border bg-white px-2 py-2 text-sm"
+            title="Currency to use if your file has no currency column"
+            aria-label="Default currency"
+          >
+            {["KES", "USD", "EUR", "GBP", "NGN", "UGX", "TZS", "GHS", "ZAR", "INR", "AED"].map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
           <input ref={fileRef} type="file" accept=".csv" onChange={onFile} className="hidden" />
           <button
             onClick={() => fileRef.current?.click()}
@@ -170,7 +175,7 @@ export default function Demo() {
         <>
           <div className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
             {data.meta.source === "demo"
-              ? "Showing sample data. Upload an order export from Shopify or Etsy (CSV, up to 4 MB) to see your own store. "
+              ? "Showing sample data. Upload an order export from your store (CSV, up to 4 MB) to see your own store. "
               : "Your file was analyzed and not kept; customer emails were scrambled immediately. "}
             {data.meta.orders.toLocaleString()} orders, {data.meta.customers.toLocaleString()} customers, {data.meta.start} to {data.meta.end}.
             {data.meta.warnings.map((w) => (
@@ -282,47 +287,6 @@ export default function Demo() {
                 </span>
               </div>
             ))}
-          </section>
-
-          {/* COMPETITOR COMPARISON */}
-          <section className="rounded-2xl border border-orange-200 bg-orange-50 p-6">
-            <h2 className="text-lg font-bold text-orange-900">Spy on a competitor</h2>
-            <p className="mt-1 text-sm text-orange-800">Paste a link to a competitor's listing to see how you compare.</p>
-            
-            <div className="mt-4 flex gap-2">
-              <input 
-                type="url" 
-                placeholder="https://etsy.com/listing/..." 
-                value={competitorUrl}
-                onChange={(e) => setCompetitorUrl(e.target.value)}
-                className="w-full rounded-lg border border-orange-300 px-4 py-2 text-sm outline-none focus:border-orange-500"
-              />
-              <button 
-                onClick={handleCompare}
-                disabled={comparing || !competitorUrl}
-                className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-50 whitespace-nowrap"
-              >
-                {comparing ? "Analyzing..." : "Compare"}
-              </button>
-            </div>
-
-            {competitorResult && (
-              <div className="mt-4 rounded-xl bg-white p-4 shadow-sm border border-orange-100">
-                <div className="flex gap-6 mb-3 border-b pb-3">
-                  <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold">Price Difference</p>
-                    <p className="font-bold text-red-600">{usd(competitorResult.price_diff)}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold">Title Length</p>
-                    <p className="font-bold text-amber-600">{competitorResult.title_length} chars</p>
-                  </div>
-                </div>
-                <p className="text-sm font-semibold text-gray-800 mb-1">Your SEO Opportunity:</p>
-                <p className="text-sm text-gray-600 mb-2">They are missing these keywords: <span className="font-mono text-xs bg-gray-100 px-1 py-0.5 rounded">{competitorResult.missing_keywords.join(", ")}</span></p>
-                <p className="text-sm font-medium text-orange-800 bg-orange-50 p-2 rounded-lg">{competitorResult.insight}</p>
-              </div>
-            )}
           </section>
         </>
       )}

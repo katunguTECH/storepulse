@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   try {
     const text = await file.text();
     const rates = await getRates();
-    const { lines, warnings } = normalizeUpload(text, rates);
+    const { lines, warnings } = normalizeUpload(text, rates, String(form.get("currency") || "USD"));
     
     // Read the new cost inputs
     const cogs = Number(form.get("cogs")) || 0;

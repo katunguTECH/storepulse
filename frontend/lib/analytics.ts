@@ -16,15 +16,15 @@ type Raw = { order: string; customer: string; product: string; qty: string; pric
 type Month = { month: string; revenue_usd: number; partial: boolean };
 
 const ALIASES: Record<string, string[]> = {
-  order_id: ["name", "order id", "order_id", "order number", "order"],
-  customer_id: ["email", "buyer email", "customer email", "buyer user id", "customer_id", "customer", "buyer", "full name"],
-  product: ["lineitem name", "item name", "product", "product name", "title"],
-  quantity: ["lineitem quantity", "quantity", "qty"],
-  price: ["lineitem price", "price", "unit price"],
+  order_id: ["name", "order id", "order_id", "order number", "order no", "order no.", "order"],
+  customer_id: ["email", "buyer email", "customer email", "buyer user id", "customer_id", "customer", "buyer", "full name",
+    "customer name", "buyer name", "phone", "phone number", "customer phone"],
+  product: ["lineitem name", "item name", "product", "product name", "title", "item"],
+  quantity: ["lineitem quantity", "quantity", "qty", "units"],
+  price: ["lineitem price", "price", "unit price", "item price", "selling price", "paid price"],
   currency: ["currency"],
-  date: ["created at", "sale date", "date", "order date", "created_at"],
+  date: ["created at", "sale date", "date", "order date", "created_at", "date created", "ordered at", "order placed"],
 };
-
 const REORDER_RATE = 0.3;
 const WIN_BACK_RATE = 0.1;
 
@@ -87,7 +87,7 @@ export function parseCsv(input: string): string[][] {
   return rows;
 }
 
-function parseDate(s: string): number {
+function parseDate(s: string, dayFirst = false): number {
   const t = s.trim();
   const m = t.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/);
   if (m) {
@@ -101,11 +101,28 @@ function parseDate(s: string): number {
     }
     return ms;
   }
+  const sl = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})(?:[ T,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?$/i);
+  if (sl) {
+    const a = +sl[1];
+    const b = +sl[2];
+    let y = +sl[3];
+    if (y < 100) y += 2000;
+    const day = dayFirst ? a : b;
+    const mon = dayFirst ? b : a;
+    let h = +(sl[4] ?? 0);
+    const ap = sl[7]?.toUpperCase();
+    if (ap === "PM" && h < 12) h += 12;
+    if (ap === "AM" && h === 12) h = 0;
+    if (mon < 1 || mon > 12 || day < 1 || day > 31) return NaN;
+    return Date.UTC(y, mon - 1, day, h, +(sl[5] ?? 0), +(sl[6] ?? 0));
+  }
   return Date.parse(t);
 }
 
-export function normalizeUpload(text: string, rates: Rates): { lines: Line[]; warnings: string[] } {
+export function normalizeUpload(text: string, rates: Rates, defaultCurrency = "USD"): { lines: Line[]; warnings: string[] } {
   const warnings: string[] = [];
+  defaultCurrency = (defaultCurrency || "USD").trim().toUpperCase();
+  if (!(defaultCurrency in rates)) throw new UserError(`We cannot convert ${defaultCurrency} yet.`);
   const table = parseCsv(text).filter((r) => r.some((c) => c.trim() !== ""));
   if (table.length < 2) {
     throw new UserError("We could not find any order rows in this file.");
@@ -126,7 +143,7 @@ export function normalizeUpload(text: string, rates: Rates): { lines: Line[]; wa
   const missing = required.filter((f) => idx[f] === -1);
   if (missing.length) {
     throw new UserError(
-      `This file is missing columns we need (${missing.join(", ")}). Please upload an order export CSV from Shopify or Etsy.`
+      `This file is missing columns we need (${missing.join(", ")}). Please upload an order export CSV with order, customer, product, price and date columns.`
     );
   }
   const statusIdx = header.indexOf("financial status");
@@ -181,13 +198,20 @@ export function normalizeUpload(text: string, rates: Rates): { lines: Line[]; wa
   }
 
   const hasCurrency = idx.currency !== -1;
-  if (!hasCurrency) warnings.push("No currency column found, so all amounts were treated as USD.");
+  if (!hasCurrency) warnings.push(`No currency column found, so all amounts were treated as ${defaultCurrency}.`);
+  const slashDates = rows
+    .map((r) => r.date.trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-]\d{2,4}/))
+    .filter((m): m is RegExpMatchArray => m !== null);
+  const dayFirst = slashDates.some((m) => +m[1] > 12);
+  if (slashDates.length && !dayFirst && !slashDates.some((m) => +m[2] > 12)) {
+    warnings.push("Dates such as 03/04/2026 were read as month/day. If your export uses day/month, monthly charts may be off.");
+  }
 
   const parsed: (Omit<Line, "amountUsd"> & { amount: number; currency: string })[] = [];
   for (const r of rows) {
-    const date = r.date ? parseDate(r.date) : NaN;
+    const date = r.date ? parseDate(r.date, dayFirst) : NaN;
     
-    // Handle European decimal format: "18,50" → "18.50"
+    // Handle European decimal format: "18,50" â†’ "18.50"
     let priceStr = r.price.trim();
     if (priceStr.includes(",") && (!priceStr.includes(".") || priceStr.lastIndexOf(",") > priceStr.lastIndexOf("."))) {
       priceStr = priceStr.replace(/\./g, "").replace(",", ".");
@@ -199,7 +223,7 @@ export function normalizeUpload(text: string, rates: Rates): { lines: Line[]; wa
     const quantity = Number.isNaN(q) ? 1 : q;
     const amount = price * quantity;
     if (!r.customer || !r.product || Number.isNaN(date) || Number.isNaN(amount)) continue;
-    const currency = (hasCurrency ? r.currency || "USD" : "USD").toUpperCase();
+    const currency = (hasCurrency ? r.currency || defaultCurrency : defaultCurrency).toUpperCase();
     parsed.push({ order: r.order, customer: r.customer, product: r.product, quantity, date, amount, currency });
   }
 

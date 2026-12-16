@@ -22,7 +22,7 @@ const features = [
   {
     title: "True profit after fees",
     text: "Enter your product costs and see your real margins after platform fees and shipping.",
-    soon: true,
+    soon: false,
   },
   {
     title: "Competitor comparison",
