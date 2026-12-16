@@ -12,18 +12,22 @@ const features = [
   {
     title: "Money left on the table",
     text: "See how many customers are overdue to reorder or have gone quiet, with an estimate of what a simple email could win back.",
-  },
-  {
-    title: "True profit after fees",
-    text: "Upload your orders, enter your product costs, and instantly see your real margins after platform fees and shipping.",
+    soon: false,
   },
   {
     title: "Your weekly action plan",
     text: "No spreadsheets to read. We tell you exactly which customers to email, what bundles to create, and where your revenue is too concentrated.",
+    soon: false,
+  },
+  {
+    title: "True profit after fees",
+    text: "Enter your product costs and see your real margins after platform fees and shipping.",
+    soon: true,
   },
   {
     title: "Competitor comparison",
-    text: "Spy on a competitor's listing to see their pricing and which SEO keywords they are missing, so you can outrank them.",
+    text: "Compare a competitor's listing pricing and SEO keywords with yours, so you can find gaps to outrank them.",
+    soon: true,
   },
 ];
 
@@ -35,21 +39,7 @@ const steps = [
 
 export default function Landing() {
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 md:py-12">
-      <nav className="flex items-center justify-between">
-        <Link href="/">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img 
-            src="/logo.jpg" 
-            alt="Storepulse" 
-            className="h-20 w-auto object-contain mix-blend-multiply" 
-          />
-        </Link>
-        <Link href="/demo" className="text-sm font-medium text-gray-700 hover:text-emerald-700">
-          Try the demo
-        </Link>
-      </nav>
-
+    <main className="mx-auto max-w-5xl px-6 py-4 md:py-8">
       <section className="py-16 md:py-24">
         <p className="mb-3 text-sm font-medium uppercase tracking-wide text-emerald-700">
           For small online sellers, anywhere in the world
@@ -58,7 +48,7 @@ export default function Landing() {
           Find the money your store is leaving on the table.
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-gray-600">
-          Upload your orders from any platform—Shopify, Etsy, Amazon, eBay, Wix, TikTok Shop, WooCommerce, Squarespace, BigCommerce—and see who is due to reorder, what to bundle, and where your revenue is heading. It is like having an analyst, without paying for one.
+          Upload your orders from any platform (Shopify, Etsy, Amazon, eBay, Wix, TikTok Shop, WooCommerce, Squarespace, BigCommerce) and see who is due to reorder, what to bundle, and where your revenue is heading. It is like having an analyst, without paying for one.
         </p>
         <div className="mt-8">
           <WaitlistForm id="top-form" />
@@ -71,7 +61,14 @@ export default function Landing() {
       <section className="grid gap-4 md:grid-cols-2">
         {features.map((f) => (
           <div key={f.title} className="rounded-2xl border border-gray-200 p-6">
-            <h2 className="text-lg font-semibold">{f.title}</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg font-semibold">{f.title}</h2>
+              {f.soon && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                  Coming soon
+                </span>
+              )}
+            </div>
             <p className="mt-2 text-gray-600">{f.text}</p>
           </div>
         ))}
@@ -96,24 +93,21 @@ export default function Landing() {
         <h2 className="text-xl font-bold">Your data stays yours</h2>
         <p className="mt-2 max-w-3xl text-gray-600">
           Your file is analyzed and not kept. Customer emails are scrambled the moment they are read, so we never store
-          who your customers are. Numbers are estimates and we show you exactly how we calculate them.
+          who your customers are. Numbers are estimates and we show you exactly how we calculate them. See our{" "}
+          <Link href="/privacy" className="underline">Privacy page</Link> for details.
         </p>
       </section>
 
       <section className="py-16 text-center">
         <h2 className="text-3xl font-bold">Be first in line</h2>
         <p className="mx-auto mt-3 max-w-xl text-gray-600">
-          Early members get a founding price and a say in what we build next. Storepulse will soon connect directly to 
+          Early members get a founding price and a say in what we build next. Storepulse will soon connect directly to
           your store platform to automate this for you every week.
         </p>
         <div className="mt-6 flex justify-center">
           <WaitlistForm />
         </div>
       </section>
-
-      <footer className="border-t pt-6 text-sm text-gray-500">
-        <Link href="/seo-checker" className="underline">Free listing SEO checker</Link> | <Link href="/privacy" className="underline">Privacy</Link> | Storepulse. Built for small sellers everywhere.
-      </footer>
     </main>
   );
 }
