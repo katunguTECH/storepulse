@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -73,12 +73,12 @@ def report():
 
 
 @app.post("/analyze")
-async def analyze(file: UploadFile = File(...)):
+async def analyze(file: UploadFile = File(...), currency: str = Form("USD")):
     raw = await file.read()
     if len(raw) > MAX_BYTES:
         raise HTTPException(status_code=413, detail="File is too large (4 MB maximum).")
     try:
-        df, warnings = analytics.normalize_upload(raw)
+        df, warnings = analytics.normalize_upload(raw, currency)
         return analytics.build_report(df, source="upload", warnings=warnings)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

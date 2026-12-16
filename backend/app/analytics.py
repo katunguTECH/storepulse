@@ -127,21 +127,24 @@ RATES_TO_USD.update({
 })
 
 ALIASES = {
-    "order_id": ["name", "order id", "order_id", "order number", "order"],
-    "customer_id": ["email", "buyer email", "customer email", "buyer user id", "customer_id", "customer", "buyer", "full name"],
-    "product": ["lineitem name", "item name", "product", "product name", "title"],
-    "quantity": ["lineitem quantity", "quantity", "qty"],
-    "price": ["lineitem price", "price", "unit price"],
+    "order_id": ["name", "order id", "order_id", "order number", "order no", "order no.", "order", "id"],
+    "customer_id": ["email", "buyer email", "customer email", "buyer user id", "customer_id", "customer", "buyer",
+                    "full name", "customer name", "buyer name", "phone", "phone number", "customer phone"],
+    "product": ["lineitem name", "item name", "product", "product name", "title", "item", "name of item"],
+    "quantity": ["lineitem quantity", "quantity", "qty", "units"],
+    "price": ["lineitem price", "price", "unit price", "item price", "selling price", "paid price", "amount", "total"],
     "currency": ["currency"],
-    "date": ["created at", "sale date", "date", "order date", "created_at"],
+    "date": ["created at", "sale date", "date", "order date", "created_at", "date created", "ordered at", "order placed"],
 }
-
 
 def _hash_id(value):
     return hashlib.sha256(str(value).strip().lower().encode("utf-8")).hexdigest()[:12]
 
 
-def normalize_upload(raw: bytes):
+def normalize_upload(raw: bytes, default_currency: str = "USD"):
+    default_currency = (default_currency or "USD").strip().upper()
+    if default_currency not in RATES_TO_USD:
+        raise ValueError(f"We cannot convert {default_currency} yet.")
     warnings = []
     df = pd.read_csv(io.BytesIO(raw), dtype=str, encoding="utf-8-sig")
     cols = {c.strip().lower(): c for c in df.columns}
@@ -187,8 +190,8 @@ def normalize_upload(raw: bytes):
     out["created_at_utc"] = pd.to_datetime(out["date"], utc=True, errors="coerce").dt.tz_convert(None)
 
     if "currency" not in out.columns:
-        out["currency"] = "USD"
-        warnings.append("No currency column found, so all amounts were treated as USD.")
+        out["currency"] = default_currency
+        warnings.append(f"No currency column found, so all amounts were treated as {default_currency}.")
     out["currency"] = out["currency"].fillna("USD").str.strip().str.upper()
 
     out = out.dropna(subset=["customer_id", "product", "created_at_utc", "amount"])

@@ -32,7 +32,7 @@ const features = [
 ];
 
 const steps = [
-  { n: "1", title: "Export your orders", text: "Download a CSV from Shopify, Etsy, Amazon, or wherever you sell. It takes about a minute." },
+  { n: "1", title: "Export your orders", text: "Download an order CSV from Shopify, Etsy, Amazon, Jumia, Kilimall, or wherever you sell. It takes about a minute." },
   { n: "2", title: "Drop it in", text: "Upload the file. No store login or password needed." },
   { n: "3", title: "Get your report", text: "See opportunities and next steps in plain language." },
 ];
